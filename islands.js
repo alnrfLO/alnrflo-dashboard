@@ -1,16 +1,3 @@
-/* ============================================================
-   Floating islands carousel (home page) — one island per game,
-   arranged in a circle. Left/right arrows rotate the circle so the
-   chosen island swings to the front and grows; clicking the front
-   island navigates to that game's page. Built on Three.js (loaded
-   via CDN in index.html).
-
-   Public API (called from app.js):
-     window.initIslandScene(games, { onFocusChange, initialIndex })
-     window.islandSceneGo(delta)       — step focus by ±1 (arrows)
-     window.islandSceneFocus(index)    — jump focus to a specific island
-     window.stopIslandScene()          — dispose everything (route change)
-   ============================================================ */
 (function () {
   let renderer, scene, camera, group, raf, canvas, resizeHandler, clickHandler;
   let meshes = [];
@@ -39,8 +26,6 @@
     return v || fallback;
   }
 
-  // Displaces every vertex outward/inward by a random amount so a perfect
-  // icosahedron reads as a rough, hand-carved rock instead of a gemstone.
   function jitterGeometry(geometry, amount, seed) {
     const pos = geometry.attributes.position;
     const v = new THREE.Vector3();
@@ -62,22 +47,18 @@
   function makeIsland(colorHex, seed, avatarUrl) {
     const g = new THREE.Group();
 
-    // rocky, irregular underside
     const rockGeo = jitterGeometry(new THREE.IcosahedronGeometry(1.15, 1), 0.22, seed);
     rockGeo.scale(1, 0.6, 1);
     const rock = new THREE.Mesh(rockGeo, new THREE.MeshStandardMaterial({ color: 0xa9927a, roughness: 1, flatShading: true }));
     rock.position.y = -0.28;
     g.add(rock);
 
-    // grassy colored cap, sitting into the top of the rock
     const topGeo = jitterGeometry(new THREE.IcosahedronGeometry(1.12, 1), 0.14, seed + 17);
     topGeo.scale(1, 0.34, 1);
     const top = new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.8, flatShading: true }));
     top.position.y = 0.24;
     g.add(top);
 
-    // floating medallion with the game's own artwork — kept facing the
-    // camera at all times (see the animate loop), like a signpost
     const bannerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide });
     const banner = new THREE.Mesh(new THREE.CircleGeometry(0.34, 28), bannerMat);
     banner.position.y = 1.05;
@@ -97,7 +78,7 @@
         avatarUrl,
         (tex) => { tex.colorSpace = THREE.SRGBColorSpace; bannerMat.map = tex; bannerMat.needsUpdate = true; },
         undefined,
-        () => { /* CORS-blocked or failed to load — keep the plain ring, no crash */ }
+        () => { }
       );
     }
 
@@ -105,9 +86,6 @@
   }
 
   function angleFor(index, count) {
-    // index 0 sits at the "front" slot (facing the camera, +Z) when the
-    // group's own rotation is 0; going to island i means rotating the
-    // whole group so slot i lands there instead.
     return (index / count) * Math.PI * 2;
   }
 
@@ -191,8 +169,6 @@
         if (!reduceMotion) {
           isl.position.y = Math.sin(t * 1.2 + isl.userData.phase) * 0.1;
         }
-        // counter-rotate so the medallion always faces the camera, whatever
-        // angle the whole circle is currently rotated to
         if (isl.userData.banner) isl.userData.banner.rotation.y = -group.rotation.y;
         if (isl.userData.ring) isl.userData.ring.rotation.y = -group.rotation.y;
       });

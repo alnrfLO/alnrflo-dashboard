@@ -1,13 +1,5 @@
-/* ============================================================
-   Single source of truth for the whole dashboard.
-   Every page is rendered from this object by app.js — update
-   stats here and every view (home + game pages) reflects it.
-   ============================================================ */
 window.DASH_DATA = {
   player: { riotId: "alnrfLO#93K", region: "EUW", season: "2026", updated: "27 juillet 2026" },
-  // real Riot account behind the "alnrfLO" handle above (op.gg still shows the old
-  // pre-rename name) — used only by scripts/refresh-data.mjs to query the Riot API,
-  // never displayed anywhere.
   riotAccount: { gameName: "Byron Love", tagLine: "93K", platform: "euw1" },
 
   games: [

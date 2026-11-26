@@ -1,9 +1,3 @@
-/* ============================================================
-   alnrfLO Dashboard v2 — SPA router + renderers.
-   Reuses the v1 "Codex du Voyageur" stylesheet/components as-is;
-   this file only turns data.js into that exact markup. No emoji
-   icons — real game images, or nothing.
-   ============================================================ */
 (function () {
   const D = window.DASH_DATA;
   const $content = document.getElementById('content');
@@ -11,7 +5,6 @@
   const VIVID = { gold: 'var(--gold-vivid)', rose: 'var(--rose-vivid)', peach: 'var(--peach-vivid)', teal: 'var(--teal-vivid)', lav: 'var(--lav-vivid)', cyan: 'var(--cyan-vivid)' };
   const SOFT = { gold: 'var(--gold-soft)', rose: 'var(--rose-soft)', peach: 'var(--peach-soft)', teal: 'var(--teal-soft)', lav: 'var(--lav-soft)', cyan: 'var(--cyan-soft)' };
 
-  /* ---------- helpers ---------- */
   const esc = s => (s == null ? '' : String(s));
   const fmtInt = n => n.toLocaleString('fr-FR');
   const fmt1 = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -127,7 +120,6 @@
     </div></div>`;
   }
 
-  /* ============================================================ HOME */
   const GAME_COLOR = {
     lol: { colorVar: '--gold-vivid', fallback: '#E8A93C' },
     valorant: { colorVar: '--rose-vivid', fallback: '#F0466C' },
@@ -223,7 +215,6 @@
     }
   }
 
-  /* ============================================================ LOL */
   function renderLol() {
     const g = D.lol;
     const hero = pageHero({ badge: `op.gg · ${D.player.riotId}`, title: 'League of Legends', art: g.heroArt, rankImg: g.rankEmblem, rankLabel: `${g.queues.soloDuo.tier} · ${g.queues.soloDuo.lp} LP`, rankSub: `Solo/Duo · Saison ${D.player.season}` });
@@ -268,7 +259,6 @@
     $content.innerHTML = pageShell(hero, side, main);
   }
 
-  /* ============================================================ VALORANT */
   function renderValorant() {
     const g = D.valorant;
     const hero = pageHero({ badge: `op.gg · ${D.player.riotId}`, title: 'Valorant', accentVars: '--art-c1: rgba(240,70,108,0.4); --art-c2: rgba(108,79,224,0.25); --art-c3: rgba(255,255,255,0.25);', rankImg: g.rankEmblem, rankLabel: g.rank, rankSub: g.act });
@@ -306,7 +296,6 @@
     $content.innerHTML = pageShell(hero, side, main);
   }
 
-  /* ============================================================ TFT */
   function renderTft() {
     const g = D.tft;
     const hero = pageHero({ badge: `op.gg · ${D.player.riotId} · ${g.set}`, title: 'Teamfight Tactics', art: g.heroArt, rankImg: g.rankEmblem, rankLabel: `${g.ranked.tier} · ${g.ranked.lp} LP`, rankSub: `Classé · ${g.set}` });
@@ -341,7 +330,6 @@
     $content.innerHTML = pageShell(hero, side, main);
   }
 
-  /* ============================================================ GENSHIN / HSR */
   const RADAR_POLY = {
     genshin: { color: 'var(--teal-vivid)', points: '70,28.75 99.11,53.20 99.05,86.78 70,97.5 55.23,78.53 37.13,51.02' },
     hsr: { color: 'var(--lav-vivid)', points: '70,32.6 100.72,52.26 94.29,84.03 70,92 43.32,85.4 27.61,45.52' }
@@ -416,7 +404,6 @@
     $content.innerHTML = pageShell(hero, side, main);
   }
 
-  /* ============================================================ WUWA */
   function renderWuwa() {
     const g = D.wuwa;
     const best = g.characters.reduce((a, b) => (b.boardPct > a.boardPct ? b : a));
@@ -447,7 +434,6 @@
     $content.innerHTML = pageShell(hero, side, main);
   }
 
-  /* ---------- router ---------- */
   const ROUTES = { '': renderHome, home: renderHome, lol: renderLol, valorant: renderValorant, tft: renderTft, genshin: renderGenshin, hsr: renderHsr, wuwa: renderWuwa };
   const ORDER = ['home', 'lol', 'valorant', 'tft', 'genshin', 'hsr', 'wuwa'];
   const currentRoute = () => (location.hash.replace(/^#\/?/, '') || 'home');
@@ -462,7 +448,6 @@
   }
   window.addEventListener('hashchange', router);
 
-  /* ---------- sidebar nav build (real images, or nothing — no emoji) ---------- */
   function buildNav() {
     const nav = document.getElementById('appNav');
     const homeItem = `<a href="#/home" class="app-nav-item" data-route="home">Vue d'ensemble</a>`;
@@ -475,7 +460,6 @@
     nav.innerHTML = homeItem + `<div class="app-nav-label">Royaumes</div>` + gameItems;
   }
 
-  /* ---------- theme (persisted) ---------- */
   function initTheme() {
     const saved = localStorage.getItem('dash-night');
     if (saved === '1') document.body.classList.add('night');
@@ -489,7 +473,6 @@
     });
   }
 
-  /* ---------- mobile sidebar toggle ---------- */
   function closeSidebar() {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('sidebarScrim').classList.remove('show');
@@ -502,7 +485,6 @@
     document.getElementById('sidebarScrim').addEventListener('click', closeSidebar);
   }
 
-  /* ---------- toast + export (same as v1) ---------- */
   let toastTimer;
   window.showToast = function (msg) {
     const t = document.getElementById('toast');
@@ -518,12 +500,7 @@
       showToast('Génération de l\'image en cours…');
       const content = document.getElementById('content');
       const prevBg = content.style.background;
-      // #content itself has no background (the pastel/night gradient lives on <body>) — html2canvas
-      // only rasterizes what's inside the captured element, so without this the glass cards and
-      // flowing (card-less) sections would export with a transparent/empty backdrop.
       content.style.background = document.body.classList.contains('night') ? NIGHT_BG : DAY_BG;
-      // scrollable panels (e.g. the full champion table) only show their scrolled-into-view slice
-      // to html2canvas — expand them so the export includes every row, not just the first screenful.
       const scrollers = content.querySelectorAll('.champ-table-wrap');
       const prevScroll = Array.from(scrollers).map(el => ({ maxHeight: el.style.maxHeight, overflow: el.style.overflow }));
       scrollers.forEach(el => { el.style.maxHeight = 'none'; el.style.overflow = 'visible'; });
@@ -543,7 +520,6 @@
     });
   }
 
-  /* ---------- keyboard nav between games (← / →), same as v1 ---------- */
   function initKeyboardNav() {
     document.addEventListener('keydown', e => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -557,7 +533,6 @@
     });
   }
 
-  /* ---------- ambient particles (same as v1) ---------- */
   function initParticles() {
     const colors = ['#E3C081', '#F0A8B8', '#8FCFC0', '#AFA8E0', '#8FCBD9'];
     for (let i = 0; i < 22; i++) {
@@ -574,7 +549,6 @@
     }
   }
 
-  /* ---------- boot ---------- */
   buildNav();
   initTheme();
   initSidebarToggle();

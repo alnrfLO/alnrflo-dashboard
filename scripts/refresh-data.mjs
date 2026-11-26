@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/* ============================================================
-   Refreshes the auto-fetchable parts of data.js from public APIs:
-     - genshin: Enka.network (full character roster, self-computed
-       Crit Value = 2×CritRate + CritDmg from artifact rolls only —
-       same formula Akasha.cv uses — so we don't depend on Akasha,
-       which blocks automated access).
-     - wuwa:    api.wuwa.build (public JSON API, no auth needed).
-     - lol/tft: official Riot Games API — only runs if RIOT_API_KEY is
-       set (see README for how to get one). Valorant has no public
-       Riot API access for personal keys, so it stays manual.
-   Run: node scripts/refresh-data.mjs
-   Run with Riot refresh: RIOT_API_KEY=... node scripts/refresh-data.mjs
-   ============================================================ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,14 +18,8 @@ async function urlExists(url) {
   try { const res = await fetch(url, { method: 'HEAD' }); return res.ok; } catch { return false; }
 }
 
-/* ============================== GENSHIN (Enka.network) ============================== */
-
 const ASCEND_MAX = [20, 40, 50, 60, 70, 80, 90];
 const ELEM_DMG_PROP = { 40: 'Pyro', 41: 'Électro', 42: 'Hydro', 43: 'Dendro', 44: 'Anémo', 45: 'Géo', 46: 'Cryo' };
-// Hand-verified overrides for content too recent to be in Enka's community
-// characters.json / loc.json yet (new characters, artifact sets, weapons).
-// Extend these if a future patch introduces something new that falls back
-// to a generic "Set NNNNN" / "Perso NNNNN" / "Arme" label.
 const KNOWN_SET_NAMES = {
   15039: 'Serment de la longue nuit',
   15031: 'Chasseur de la Maréchaussée',
@@ -70,8 +51,6 @@ async function fetchGenshin() {
     const weapon = (av.equipList || []).find((e) => e.flat?.itemType === 'ITEM_WEAPON');
     const relics = (av.equipList || []).filter((e) => e.flat?.itemType === 'ITEM_RELIQUARY');
 
-    // Crit Value = 2×CritRate + CritDmg, counting ONLY what artifacts rolled
-    // (main stats + substats) — matches the Akasha.cv / community standard formula.
     let critRateRoll = 0, critDmgRoll = 0;
     const setCounts = {};
     for (const r of relics) {
@@ -151,8 +130,6 @@ async function fetchGenshin() {
   };
 }
 
-/* ============================== WUTHERING WAVES (api.wuwa.build) ============================== */
-
 function echoCv(substats) {
   if (!substats) return 0;
   return Math.round((2 * (substats.crit_rate || 0) + (substats.crit_dmg || 0)) * 10) / 10;
@@ -183,9 +160,6 @@ async function fetchWuwa() {
     const setName = bestSet ? (fetterById[bestSet[0]]?.name?.fr || `Set ${bestSet[0]}`) : 'Set inconnu';
     const setCount = bestSet ? bestSet[1] : 0;
     const rank = st.rank ?? 0, rankTotal = st.total ?? 0;
-    // WuwaBuilds' rank/total is expressed "you rank Nth out of total, higher
-    // is better" (verified against the site's own displayed percentile), so
-    // the board percentage is the raw ratio, not its inverse.
     const boardPct = rankTotal ? Math.round((rank / rankTotal) * 1000) / 10 : 0;
     return {
       name: c.name?.fr || `Résonateur ${b.character.id}`,
@@ -226,8 +200,6 @@ async function fetchWuwa() {
   };
 }
 
-/* ============================== LEAGUE OF LEGENDS / TFT (Riot API) ============================== */
-
 async function riotGet(url) {
   const res = await fetch(url, { headers: { 'X-Riot-Token': process.env.RIOT_API_KEY } });
   if (!res.ok) throw new Error(`Riot API ${url} -> HTTP ${res.status}`);
@@ -242,9 +214,6 @@ const rankEmblemUrl = (tier) => `https://raw.communitydragon.org/latest/plugins/
 const profileIconUrl = (id) => `https://opgg-static.akamaized.net/meta/images/profile_icons/profileIcon${id}.jpg?image=q_auto:good,f_png,w_200`;
 const winrate = (w, l) => (w + l ? Math.round((w / (w + l)) * 100) : 0);
 
-// Only patches rank/level/profile-icon fields — champion mastery, match
-// history and highlights need Match-V5 (a lot more calls/complexity) and
-// stay as the last manually-refreshed snapshot for now.
 async function fetchRiot({ gameName, tagLine, platform }) {
   const acct = await riotGet(`https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`);
   const [summoner, entries, tftEntries] = await Promise.all([
@@ -278,18 +247,11 @@ async function fetchRiot({ gameName, tagLine, platform }) {
   return { lolPatch, tftPatch };
 }
 
-/* ============================== data.js surgery ============================== */
-
-// Finds `  <key>: {` at the top level and returns the [start, end) character
-// range of the balanced `{ ... }` block that follows, so it can be swapped
-// out without disturbing anything else in the file (comments, other blocks,
-// formatting). Brace-counting skips over string literals so a `{`/`}`
-// inside a quoted value never throws off the count.
 function findBlock(text, key) {
   const marker = `\n  ${key}: {`;
   const markerIdx = text.indexOf(marker);
   if (markerIdx === -1) throw new Error(`Could not find top-level "${key}:" block in data.js`);
-  const start = markerIdx + marker.length - 1; // position of the opening `{`
+  const start = markerIdx + marker.length - 1;
   let depth = 0, inString = null;
   for (let i = start; i < text.length; i++) {
     const ch = text[i];
@@ -315,8 +277,6 @@ function replaceBlock(text, key, value) {
   return text.slice(0, start) + serialized + text.slice(end);
 }
 
-// Reads a top-level block back into a real JS value (safe: this only ever
-// runs against our own data.js, never untrusted input).
 function readBlock(text, key) {
   const [start, end] = findBlock(text, key);
   return new Function(`return (${text.slice(start, end)})`)();
@@ -330,9 +290,6 @@ function deepMerge(target, patch) {
   return target;
 }
 
-// Unlike replaceBlock, this only overwrites the fields present in `patch`,
-// preserving everything else already in the block (e.g. lol.champions,
-// tft.topTraits — data Riot's simple rank endpoints don't provide).
 function mergeBlock(text, key, patch) {
   const current = readBlock(text, key);
   deepMerge(current, patch);
@@ -343,9 +300,6 @@ async function main() {
   let text = fs.readFileSync(DATA_JS, 'utf8');
   let hadError = false;
 
-  // Each source is independent: if one fails (a flaky API, an expired Riot
-  // dev key that needs manual renewal every 24h, ...) the others still get
-  // written instead of the whole run being thrown away.
   try {
     console.log('Fetching Genshin (Enka.network)...');
     const genshin = await fetchGenshin();
@@ -378,7 +332,7 @@ async function main() {
 
   fs.writeFileSync(DATA_JS, text);
   console.log('data.js updated.');
-  if (hadError) process.exit(1); // non-zero so the Action run shows as failed, but data.js still has whatever succeeded
+  if (hadError) process.exit(1);
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });

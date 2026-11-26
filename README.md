@@ -80,9 +80,8 @@ Source **pas automatisable** :
   aux clés de développeur personnelles (accès réservé aux partenaires
   esport) ; ça reste manuel.
 
-Pour rafraîchir manuellement Valorant (ou n'importe quelle stat que le
-script ne couvre pas), redemande à Claude dans la conversation :
-*"rafraîchis mon dashboard"*.
+Pour Valorant (ou n'importe quelle stat que le script ne couvre pas), les
+valeurs se mettent à jour à la main dans `data.js`.
 
 ## Fonctionnalités
 
